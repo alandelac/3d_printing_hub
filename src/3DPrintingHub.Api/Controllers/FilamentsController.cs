@@ -1,12 +1,9 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using _3DPrintingHub.Application.Dtos;
 using _3DPrintingHub.Application.Services;
-using Microsoft.AspNetCore.Authorization;
 
 namespace _3DPrintingHub.Api.Controllers;
 
-[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class FilamentsController(IFilamentService filamentService) : ControllerBase
@@ -76,7 +73,7 @@ public class FilamentsController(IFilamentService filamentService) : ControllerB
             return BadRequest(new { message = "The filament id in the route does not match the one in the body." });
         }
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "system";
+        const string userId = "system";
         var updatedFilament = await filamentService.AdjustFilamentWeightAsync(dto.FilamentId, dto.Amount, dto.Reason, userId, cancellationToken);
         return Ok(updatedFilament);
     }

@@ -14,14 +14,20 @@ Docker with Compose is the only prerequisite for the published quickstart.
 2. Create the local environment file: `Copy-Item .env.example .env`.
 3. Start the published images: `docker compose up -d`.
 4. Wait until both services report `healthy`, then open [http://localhost:8081](http://localhost:8081).
-5. Select **Create an account**, register the operator account, and sign in.
 
-Registration is intentionally open because each instance is intended for one operator. Passwords must contain at
-least 6 characters, including a digit, lowercase letter, uppercase letter and non-alphanumeric character.
+The app is ready to use immediately; no account or sign-in is required. It is intended for local, single-user use
+and does not protect the API, so do not expose it to an untrusted network.
 
-The `printinghub-data` volume stores the SQLite database at `/data/printinghub.db`. To reset the local instance,
-run `docker compose down -v` and start it again. For forks or offline machines, use `docker compose up -d --build`;
-this is slower because it builds both images locally.
+The `printinghub-data` volume stores the SQLite database at `/data/printinghub.db`. Compose volumes are scoped to
+the Compose project name, so starting this stack from a different checkout or with a different project name can
+create a separate, initially empty database; it does not delete the original volume. The local .NET scripts use
+`src/3DPrintingHub.Api/printinghub.db` relative to that checkout, so each worktree also has its own local database.
+The API logs the resolved database path at startup and warns when it is about to initialize a new file.
+
+Do not run `docker compose down -v` unless you intend to permanently delete the current Compose project's database.
+To reuse existing local data, explicitly configure the app to use the original database path or the original Compose
+project name. Do not point a development checkout at a production database. For forks or offline machines, use
+`docker compose up -d --build`; this is slower because it builds both images locally.
 
 ### Troubleshooting
 
@@ -37,8 +43,8 @@ this is slower because it builds both images locally.
 docker compose down --remove-orphans
 docker compose up -d --build
 
-# 2) Reset the database when migrations or seed data are stale
-# WARNING: this deletes the SQLite volume and recreates it from scratch
+# 2) Only if you intentionally want to permanently discard all local data
+# WARNING: this deletes the SQLite volume; make a backup first if there is any doubt
 docker compose down -v
 docker compose up -d --build
 
@@ -47,8 +53,8 @@ docker compose ps
 docker compose logs -f webapi
 curl.exe -i http://localhost:8080/health
 
-# 4) Verify the nginx proxy forwards auth traffic through the API
-curl.exe -i -X POST http://localhost:8081/register -H "Content-Type: application/json" -d '{"email":"user@example.com","password":"P@ssword123"}'
+# 4) Verify the API is available without signing in
+curl.exe -i http://localhost:8081/api/clients
 ```
 
 The API health endpoint returns `200 Healthy`, and the frontend health check is wired to `http://localhost/health` so nginx only reports healthy after the backend is ready.

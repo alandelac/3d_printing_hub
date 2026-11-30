@@ -7,14 +7,9 @@ Esta guía describe la estructura recomendada para `src/app` de tu aplicación A
 ```txt
 src/app/
 ├── core/
-│   ├── auth/
-│   │   ├── auth.guard.ts
-│   │   ├── auth.service.ts
-│   │   └── auth.model.ts
 │   ├── http/
 │   │   ├── api-client.ts
 │   │   ├── api.config.ts
-│   │   ├── auth.interceptor.ts
 │   │   └── error.interceptor.ts
 │   ├── layout/
 │   │   ├── default-layout.component.ts
@@ -37,14 +32,14 @@ src/app/
 │   └── models/
 │       ├── filament-color.model.ts
 │       ├── filament.model.ts
-│       └── user.model.ts
+│       └── product-stock.model.ts
 ├── data/
 │   ├── api/
 │   │   ├── api-client.ts
 │   │   └── api.config.ts
 │   └── repositories/
 │       ├── filament.repository.ts
-│       └── auth.repository.ts
+│       └── model.repository.ts
 └── features/
     ├── filaments/
     │   ├── components/
@@ -61,23 +56,18 @@ src/app/
     │   │   ├── filaments-page.component.html
     │   │   └── filaments-page.component.css
     │   └── filaments-routing.ts
-    └── auth/
-        ├── login-page.component.ts
-        └── register-page.component.ts
+    └── settings/
+        └── settings-page.component.ts
 ```
 
 ## 1. Core / Shared (Global)
 
 Elementos transversales que usa toda la aplicación.
 
-- `core/auth/`
-  - Guards de autenticación
-  - Servicios de auth global
-  - Modelos de sesión y usuario si son cross-cutting
 - `core/http/`
   - Cliente HTTP genérico (`api-client.ts`)
   - Configuración de base URL o providers
-  - Interceptores de token y de errores
+  - Interceptor de errores
 - `core/layout/`
   - Layouts globales usados por páginas públicas y protegidas
 - `core/ui/`
@@ -100,7 +90,6 @@ Sólo definiciones de TypeScript que representan tus entidades.
 
 - `domain/models/filament-color.model.ts`
 - `domain/models/filament.model.ts`
-- `domain/models/user.model.ts`
 
 Los modelos deben coincidir con el contrato de la API.
 
@@ -169,7 +158,6 @@ export class FilamentRepository {
 Agrupa por dominios de negocio, cada uno con su propio espacio.
 
 - `features/filaments/`
-- `features/auth/`
 - `features/marketplaces/`
 
 Dentro de cada feature:
