@@ -53,9 +53,6 @@ export const ErrorInterceptor: HttpInterceptorFn = (req, next) => {
           case 400:
             console.error('Bad Request (400) - Invalid request data');
             break;
-          case 401:
-            console.error('Unauthorized (401) - Authentication required');
-            break;
           case 403:
             console.error('Forbidden (403) - Insufficient permissions');
             break;

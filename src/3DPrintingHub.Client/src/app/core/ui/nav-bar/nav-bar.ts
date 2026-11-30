@@ -1,6 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { AuthService } from '../../auth/auth.service';
 import { ThemeService } from '../../theme/theme.service';
 
 @Component({
@@ -11,7 +10,6 @@ import { ThemeService } from '../../theme/theme.service';
   styleUrls: ['./nav-bar.css']
 })
 export class NavBar {
-  protected readonly authService = inject(AuthService);
   private readonly themeService = inject(ThemeService);
 
   protected readonly isDarkTheme = computed(() => this.themeService.isDark());

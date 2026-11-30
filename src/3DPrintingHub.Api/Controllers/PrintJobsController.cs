@@ -1,11 +1,9 @@
 using _3DPrintingHub.Application.Dtos;
 using _3DPrintingHub.Application.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace _3DPrintingHub.Api.Controllers;
 
-[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class PrintJobsController(IPrintJobService printJobService) : ControllerBase

@@ -202,26 +202,4 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         });
     }
 
-    public override int SaveChanges()
-    {
-        EnsureNewIdentityUsersEmailConfirmed();
-        return base.SaveChanges();
-    }
-
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        EnsureNewIdentityUsersEmailConfirmed();
-        return base.SaveChangesAsync(cancellationToken);
-    }
-
-    private void EnsureNewIdentityUsersEmailConfirmed()
-    {
-        foreach (var entry in ChangeTracker.Entries<IdentityUser>())
-        {
-            if (entry.State == EntityState.Added)
-            {
-                entry.Entity.EmailConfirmed = true;
-            }
-        }
-    }
 }

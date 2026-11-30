@@ -35,7 +35,6 @@ describe('feature layering', () => {
 
   it('keeps the documented feature folder shape', () => {
     const expected = {
-      auth: ['pages'],
       clients: ['pages', 'components'],
       dashboard: ['pages', 'components'],
       filaments: ['pages', 'components'],
@@ -49,7 +48,10 @@ describe('feature layering', () => {
     for (const [feature, folders] of Object.entries(expected)) {
       for (const folder of folders) {
         const folderGlob = folder === 'pages' ? pageFolders : componentFolders;
-        expect(Object.keys(folderGlob).some(path => path.includes(`/features/${feature}/${folder}/`))).toBe(true);
+        const hasFolder = Object.keys(folderGlob).some(path =>
+          path.replaceAll('\\', '/').includes(`/features/${feature}/${folder}/`)
+        );
+        expect(hasFolder, `Expected ${feature}/${folder} folder`).toBe(true);
       }
     }
   });

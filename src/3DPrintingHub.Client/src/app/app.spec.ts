@@ -1,21 +1,12 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
-import { AuthService } from './core/auth/auth.service';
 
 describe('App', () => {
   beforeEach(async () => {
-    const authService = {
-      isAuthenticated: signal(false),
-    } as Partial<AuthService> as AuthService;
-
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: authService },
-      ],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
@@ -32,5 +23,12 @@ describe('App', () => {
 
     expect(compiled.querySelector('main')?.querySelector('router-outlet')).not.toBeNull();
     expect(compiled.querySelector('h1')).toBeNull();
+  });
+
+  it('shows the navigation bar without signing in', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-nav-bar')).not.toBeNull();
   });
 });

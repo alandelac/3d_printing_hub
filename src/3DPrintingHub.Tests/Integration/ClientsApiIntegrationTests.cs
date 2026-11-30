@@ -1,22 +1,16 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using _3DPrintingHub.Application.Dtos;
 using _3DPrintingHub.Domain.Entities;
 using _3DPrintingHub.Infrastructure.Data;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace _3DPrintingHub.Tests.Integration;
 
@@ -35,16 +29,25 @@ public class ClientsApiIntegrationTests : IClassFixture<ClientsApiWebApplication
     }
 
     [Fact]
-    public async Task DeleteClient_WhenUnauthenticated_ReturnsUnauthorized()
+    public async Task GetClients_WhenUnauthenticated_ReturnsOk()
     {
-        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            AllowAutoRedirect = false
-        });
+        var client = _factory.CreateApiClient();
 
-        var response = await client.DeleteAsync($"/api/clients/{Guid.NewGuid()}");
+        var response = await client.GetAsync("/api/clients");
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/login")]
+    [InlineData("/register")]
+    public async Task IdentityRoutes_AreRemoved_ReturnNotFound(string path)
+    {
+        var client = _factory.CreateApiClient();
+
+        var response = await client.PostAsJsonAsync(path, new { });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]
@@ -64,7 +67,7 @@ public class ClientsApiIntegrationTests : IClassFixture<ClientsApiWebApplication
         await dbContext.Clients.AddAsync(client);
         await dbContext.SaveChangesAsync();
 
-        var httpClient = _factory.CreateAuthenticatedClient();
+        var httpClient = _factory.CreateApiClient();
         var response = await httpClient.DeleteAsync($"/api/clients/{client.Id}");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -89,7 +92,7 @@ public class ClientsApiIntegrationTests : IClassFixture<ClientsApiWebApplication
         await dbContext.Clients.AddAsync(client);
         await dbContext.SaveChangesAsync();
 
-        var httpClient = _factory.CreateAuthenticatedClient();
+        var httpClient = _factory.CreateApiClient();
         var response = await httpClient.DeleteAsync($"/api/clients/{client.Id}");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -100,7 +103,7 @@ public class ClientsApiIntegrationTests : IClassFixture<ClientsApiWebApplication
     [Fact]
     public async Task DeleteClient_WhenMissing_ReturnsNotFound()
     {
-        var httpClient = _factory.CreateAuthenticatedClient();
+        var httpClient = _factory.CreateApiClient();
         var response = await httpClient.DeleteAsync($"/api/clients/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -118,7 +121,7 @@ public class ClientsApiIntegrationTests : IClassFixture<ClientsApiWebApplication
         );
         await dbContext.SaveChangesAsync();
 
-        var httpClient = _factory.CreateAuthenticatedClient();
+        var httpClient = _factory.CreateApiClient();
         var response = await httpClient.GetAsync("/api/clients");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -146,7 +149,7 @@ public class ClientsApiIntegrationTests : IClassFixture<ClientsApiWebApplication
         await dbContext.Clients.AddAsync(client);
         await dbContext.SaveChangesAsync();
 
-        var httpClient = _factory.CreateAuthenticatedClient();
+        var httpClient = _factory.CreateApiClient();
         var response = await httpClient.GetAsync($"/api/clients/{client.Id}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -168,15 +171,12 @@ public class ClientsApiWebApplicationFactory : WebApplicationFactory<Program>
         _connection.Open();
     }
 
-    public HttpClient CreateAuthenticatedClient()
+    public HttpClient CreateApiClient()
     {
-        var client = CreateClient(new WebApplicationFactoryClientOptions
+        return CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false
         });
-
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Test");
-        return client;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -198,15 +198,6 @@ public class ClientsApiWebApplicationFactory : WebApplicationFactory<Program>
                 .Options);
             dbContext.Database.Migrate();
 
-            services.AddAuthentication("Test")
-                .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("Test", _ => { });
-
-            services.PostConfigureAll<AuthenticationOptions>(options =>
-            {
-                options.DefaultAuthenticateScheme = "Test";
-                options.DefaultChallengeScheme = "Test";
-                options.DefaultScheme = "Test";
-            });
         });
     }
 
@@ -218,36 +209,5 @@ public class ClientsApiWebApplicationFactory : WebApplicationFactory<Program>
         }
 
         base.Dispose(disposing);
-    }
-}
-
-public class TestAuthenticationHandler(
-    IOptionsMonitor<AuthenticationSchemeOptions> options,
-    ILoggerFactory logger,
-    UrlEncoder encoder)
-    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
-{
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
-    {
-        var authHeader = Request.Headers.Authorization.ToString();
-        var isTestAuthHeader = authHeader.Equals("Test", StringComparison.OrdinalIgnoreCase)
-            || authHeader.StartsWith("Test ", StringComparison.OrdinalIgnoreCase);
-
-        if (string.IsNullOrWhiteSpace(authHeader) || !isTestAuthHeader)
-        {
-            return Task.FromResult(AuthenticateResult.NoResult());
-        }
-
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, "integration-test-user"),
-            new Claim(ClaimTypes.Name, "integration-test-user")
-        };
-
-        var identity = new ClaimsIdentity(claims, Scheme.Name);
-        var principal = new ClaimsPrincipal(identity);
-        var ticket = new AuthenticationTicket(principal, Scheme.Name);
-
-        return Task.FromResult(AuthenticateResult.Success(ticket));
     }
 }

@@ -1,12 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NavBar } from './nav-bar';
-import { AuthService } from '../../auth/auth.service';
 import { ThemeService } from '../../theme/theme.service';
 
 describe('NavBar', () => {
   let fixture: ComponentFixture<NavBar>;
-  let authService: AuthService;
   let themeService: ThemeService;
 
   beforeEach(async () => {
@@ -14,16 +12,9 @@ describe('NavBar', () => {
     document.documentElement.removeAttribute('data-theme');
     document.documentElement.classList.remove('dark-theme');
 
-    authService = {
-      logout: vi.fn(),
-    } as unknown as AuthService;
-
     await TestBed.configureTestingModule({
       imports: [NavBar],
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: authService },
-      ],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(NavBar);
@@ -74,21 +65,6 @@ describe('NavBar', () => {
 
     expect(children).toEqual(['brand', 'links', 'nav-actions']);
     expect(compiled.querySelector('.nav-actions .theme-toggle')).not.toBeNull();
-  });
-
-  it('renders the sign-out control with the shared navbar control convention and triggers logout', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-
-    const buttons = Array.from(compiled.querySelectorAll<HTMLButtonElement>('.nav-actions button'));
-    const button = buttons.find(candidate => candidate.textContent?.trim() === 'Sign out');
-
-    expect(button).not.toBeUndefined();
-    expect(button?.classList.contains('nav-link')).toBe(true);
-    expect(button?.getAttribute('type')).toBe('button');
-
-    button?.click();
-
-    expect(authService.logout).toHaveBeenCalledTimes(1);
   });
 
   it('renders a theme toggle that switches between light and dark modes', () => {
